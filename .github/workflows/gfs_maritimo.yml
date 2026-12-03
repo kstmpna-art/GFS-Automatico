@@ -1,9 +1,8 @@
 name: Enviar GRIB marítimo
 
 on:
-   # schedule:
-    # 06:45 UTC = 03:45 ART | 18:45 UTC = 15:45 ART
-   # - cron: "45 6,18 * * *"
+  #schedule:
+  #  - cron: "45 6,18 * * *"
   workflow_dispatch:
     inputs:
       destino:
@@ -16,6 +15,7 @@ on:
           - gcfi
           - tango
           - gcth
+          - angelescu
       modo:
         description: "Tipo de envío"
         type: choice
@@ -52,7 +52,7 @@ jobs:
             --norte -35 \
             --sur -60 \
             --oeste -85 \
-            --este -52 \
+            --este -55 \
             --horas 168 \
             --paso 3
 
@@ -99,6 +99,7 @@ jobs:
           MAIL_GCFI: ${{ secrets.MAIL_GCFI }}
           MAIL_TANGO: ${{ secrets.MAIL_TANGO }}
           MAIL_GCTH: ${{ secrets.MAIL_GCTH }}
+          MAIL_ANGELESCU: ${{ secrets.MAIL_ANGELESCU }}
           DESTINO: ${{ inputs.destino }}
           MODO: ${{ inputs.modo }}
         run: |
@@ -115,6 +116,10 @@ jobs:
           if [ "$DESTINO" = "gcth" ]; then
             if [ -z "$MAIL_GCTH" ]; then echo "ERROR: falta el secret MAIL_GCTH"; exit 1; fi
             DESTINOS="$DESTINOS,$MAIL_GCTH"
+          fi
+          if [ "$DESTINO" = "angelescu" ]; then
+            if [ -z "$MAIL_ANGELESCU" ]; then echo "ERROR: falta el secret MAIL_ANGELESCU"; exit 1; fi
+            DESTINOS="$DESTINOS,$MAIL_ANGELESCU"
           fi
           # En cron MODO viene vacío -> real
           if [ -z "$MODO" ]; then MODO="real"; fi
