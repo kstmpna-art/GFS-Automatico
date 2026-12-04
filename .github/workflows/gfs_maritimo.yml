@@ -24,6 +24,15 @@ on:
         options:
           - real
           - prueba
+      area:
+        description: "Área a descargar"
+        type: choice
+        required: false
+        default: general
+        options:
+          - general
+          - angelescu
+          - ambas
 
 concurrency:
   group: gfs-maritimo-programado
@@ -48,13 +57,45 @@ jobs:
 
       - name: Generar GRIB2 marítimo grande
         run: |
-          python descargar_gfs_xygrib_olas.py \
-            --norte -35 \
-            --sur -60 \
-            --oeste -85 \
-            --este -55 \
-            --horas 168 \
-            --paso 3
+          if [ "${{ inputs.area }}" = "angelescu" ]; then
+            python descargar_gfs_xygrib_olas.py \
+              --norte -30 \
+              --sur -45 \
+              --oeste -66 \
+              --este -48 \
+              --horas 168 \
+              --paso 3 \
+              --salida gfs_angelescu.grb2
+            echo "GRIB_FILE=gfs_angelescu.grb2" >> "$GITHUB_ENV"
+          elif [ "${{ inputs.area }}" = "ambas" ]; then
+            python descargar_gfs_xygrib_olas.py \
+              --norte -35 \
+              --sur -60 \
+              --oeste -85 \
+              --este -55 \
+              --horas 168 \
+              --paso 3 \
+              --salida gfs_general.grb2
+            python descargar_gfs_xygrib_olas.py \
+              --norte -30 \
+              --sur -45 \
+              --oeste -66 \
+              --este -48 \
+              --horas 168 \
+              --paso 3 \
+              --salida gfs_angelescu.grb2
+            echo "GRIB_FILES=gfs_general.grb2,gfs_angelescu.grb2" >> "$GITHUB_ENV"
+          else
+            python descargar_gfs_xygrib_olas.py \
+              --norte -35 \
+              --sur -60 \
+              --oeste -85 \
+              --este -55 \
+              --horas 168 \
+              --paso 3 \
+              --salida gfs_general.grb2
+            echo "GRIB_FILE=gfs_general.grb2" >> "$GITHUB_ENV"
+          fi
 
       - name: Detectar archivo GRIB generado
         shell: bash
@@ -102,6 +143,7 @@ jobs:
           MAIL_ANGELESCU: ${{ secrets.MAIL_ANGELESCU }}
           DESTINO: ${{ inputs.destino }}
           MODO: ${{ inputs.modo }}
+          AREA: ${{ inputs.area }}
         run: |
           DESTINOS="$MAIL_FIJOS"
           # En cron DESTINO viene vacío -> solo fijos
@@ -127,7 +169,13 @@ jobs:
           echo "Modo: $MODO"
           export MAIL_DESTINO="$DESTINOS"
           export MAIL_USER MAIL_PASSWORD
-          python enviar_grib.py "$GRIB_FILE" --modo "$MODO"
+          if [ "$AREA" = "ambas" ]; then
+            for f in $(echo "$GRIB_FILES" | tr ',' ' '); do
+              python enviar_grib.py "$f" --modo "$MODO"
+            done
+          else
+            python enviar_grib.py "$GRIB_FILE" --modo "$MODO"
+          fi
 
       - name: Enviar alerta por Correo Electrónico si falla
         if: failure()
