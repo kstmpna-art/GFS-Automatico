@@ -49,6 +49,14 @@
     <input type="checkbox" id="modoPrueba" style="width:auto;margin:0;"> 🧪 Es envío de prueba
   </label>
 
+  <label style="display:flex;align-items:center;gap:8px;font-size:14px;margin:10px 0 5px;text-align:left;">
+    <select id="areaSelect" style="width:100%;padding:10px;margin:10px 0;border:1px solid #ccc;border-radius:6px;box-sizing:border-box;background:white;">
+      <option value="general">General</option>
+      <option value="angelescu">Angelescu</option>
+      <option value="ambas">Ambas</option>
+    </select>
+  </label>
+
   <button class="btn-main" onclick="enviarReporte('gcfi')">🚢 Enviar GCFI</button>
 
   <button class="btn-main btn-tango" onclick="enviarReporte('tango')">🚢 Enviar TANGO</button>
@@ -135,6 +143,8 @@
     const etiqueta = (destino || 'fijos').toUpperCase();
     const modo = document.getElementById('modoPrueba').checked ? 'prueba' : 'real';
     const etiquetaModo = modo === 'prueba' ? ' [PRUEBA]' : '';
+    const areaSelect = document.getElementById('areaSelect');
+    const area = areaSelect ? areaSelect.value : 'general';
 
     if (!token) {
       statusDiv.style.color = 'red';
@@ -159,7 +169,7 @@
           'Authorization': `Bearer ${token}`,
           'Accept': 'application/vnd.github+json'
         },
-        body: JSON.stringify({ ref: 'main', inputs: { destino: destino || 'fijos', modo: modo } })
+        body: JSON.stringify({ ref: 'main', inputs: { destino: destino || 'fijos', modo: modo, area: area } })
       });
 
       if (response.status === 204) {
@@ -183,5 +193,6 @@
     document.getElementById('tokenInput').focus();
   }
 </script>
+
 </body>
 </html>
